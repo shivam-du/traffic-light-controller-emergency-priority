@@ -1,263 +1,32 @@
-# traffic-light-controller-emergency-priority
-Verilog-based Traffic Light Controller with Emergency Priority using Moore FSM. Includes RTL design, simulation, synthesis, resource utilization, and power analysis using AMD Vivado 2025.2.
+# Two-road traffic controller with emergency priority
 
+A six-state Moore machine controls two sets of red, yellow and green outputs. The [Verilog controller](rtl/traffic_controller.v) uses a state register, a five-bit counter and a separate output decoder. This is a simulation and synthesis exercise in AMD Vivado 2025.2.
 
-# 🚦 Traffic Light Controller with Emergency Priority System using Verilog HDL
+[Project report](report/Project_Report_Traffic_Light_Controller.pdf) · [Testbench](tb/traffic_controller_improved_tb.v) · [Vivado figures](images/)
 
-![Verilog](https://img.shields.io/badge/Language-Verilog-blue)
-![Vivado](https://img.shields.io/badge/EDA%20Tool-AMD%20Vivado%202025.2-orange)
-![FSM](https://img.shields.io/badge/Architecture-Moore%20FSM-green)
-![Simulation](https://img.shields.io/badge/Verification-Functional%20Simulation-success)
-![Synthesis](https://img.shields.io/badge/Flow-RTL%20Synthesis-purple)
-![Status](https://img.shields.io/badge/Status-Completed-brightgreen)
-![License](https://img.shields.io/badge/License-MIT-blue)
+## Follow the state transitions
 
-## 📌 Project Overview
+| State | Road A | Road B | Exit condition |
+| --- | --- | --- | --- |
+| S0 | Green | Red | A timer expires or B requests priority |
+| S1 | Yellow | Red | Enter S5 if B still requests priority at timeout, otherwise S2 |
+| S2 | Red | Green | B timer expires or A requests priority |
+| S3 | Red | Yellow | Enter S4 if A still requests priority at timeout, otherwise S0 |
+| S4 | Green | Red | A request clears, returning to S0 |
+| S5 | Red | Green | B request clears, returning to S2 |
 
-This project implements a **Traffic Light Controller with Emergency Priority Support** using **Verilog HDL** and a **Moore Finite State Machine (FSM)** architecture.
+Reset selects S0. During normal operation, the counter starts at zero and transitions when it reaches the threshold. Thresholds of 10 and 3 therefore give **11 green cycles and 4 yellow cycles** between state changes.
 
-The controller manages traffic flow at a two-road intersection under normal operating conditions while allowing emergency vehicles such as ambulances, fire engines, and police vehicles to obtain temporary priority access through an override mechanism.
+## Reproduce the waveform
 
-The complete RTL design flow including **design entry, simulation, synthesis, resource utilization analysis, and power estimation** was performed using **AMD Vivado 2025.2**.
+In Vivado, add the controller as a design source and the [bench](tb/traffic_controller_improved_tb.v) as a simulation source. Set **traffic_controller_improved_tb** as simulation top, add `uut.current_state`, `uut.counter`, the request signals and all six lights to the waveform, then run to completion.
 
-> **Note:** FPGA hardware implementation was not performed due to the unavailability of an FPGA development board. The project was fully verified through simulation and post-synthesis analysis.
+![Simulation of normal operation and emergency requests](images/improved_op_waveform.png)
 
----
+The bench applies individual and simultaneous requests and a mid-run reset. Check the trace manually for conflicting greens, yellow duration and priority release. Requests are sampled as levels. The design has no explicit fairness policy or all-red clearance state.
 
-## ✨ Features
+## Synthesis results
 
-- Moore FSM based traffic controller
-- Emergency vehicle priority support
-- Safe traffic transitions using yellow states
-- Separate emergency handling states
-- Functional verification using simulation
-- RTL synthesis using AMD Vivado 2025.2
-- Resource utilization analysis
-- Power estimation and thermal analysis
+The [utilization report](images/resource_report.png) lists 20 LUTs, 8 flip-flops and 10 I/O pins. Vivado [estimated](images/power_report.png) 1.425 W total on-chip power. No physical board testing was performed.
 
----
-
-## 🏗️ System Architecture
-
-The controller consists of:
-
-- FSM Controller
-- Counter and Timing Logic
-- Emergency Detection Logic
-- Output Decoder Logic
-
-### System Architecture Flow
-
-```text
-Requirements Analysis
-        ↓
-FSM Design
-        ↓
-RTL Implementation
-        ↓
-Simulation and Verification
-        ↓
-RTL Synthesis
-        ↓
-Resource & Power Analysis
-```
-
----
-
-## 🔄 FSM State Description
-
-| State | Description |
-|-------|-------------|
-| S0 | Road A Green, Road B Red |
-| S1 | Road A Yellow, Road B Red |
-| S2 | Road A Red, Road B Green |
-| S3 | Road A Red, Road B Yellow |
-| S4 | Emergency Priority for Road A |
-| S5 | Emergency Priority for Road B |
-
----
-
-## 🚑 Emergency Priority Mechanism
-
-The controller supports emergency requests from both roads.
-
-### Emergency Request on Road A
-
-```text
-Normal Operation
-      ↓
-Emergency Detected
-      ↓
-Complete Yellow Transition
-      ↓
-Grant Green to Road A
-      ↓
-Emergency Cleared
-      ↓
-Resume Normal Operation
-```
-
-### Emergency Request on Road B
-
-```text
-Normal Operation
-      ↓
-Emergency Detected
-      ↓
-Complete Yellow Transition
-      ↓
-Grant Green to Road B
-      ↓
-Emergency Cleared
-      ↓
-Resume Normal Operation
-```
-
----
-
-## 📂 Repository Structure
-
-```text
-traffic-light-controller-verilog/
-│
-├── images/
-│   ├── improved_op_waveform.png
-│   ├── rtl_design.png
-│   ├── synthesised_design.png
-│   ├── resource_report.png
-│   ├── power_report.png
-│   └── README.md
-│
-├── report/
-│   ├── Project_Report_Traffic_Light_Controller.pdf
-│   └── README.md
-│
-├── rtl/
-│   ├── traffic_controller.v
-│   └── README.md
-│
-├── tb/
-│   ├── traffic_controller_improved_tb.v
-│   └── README.md
-│
-├── LICENSE
-└── README.md
-```
-
-## 🧪 Verification Scenarios
-
-The testbench validates the following conditions:
-
-- ✅ Reset functionality
-- ✅ Normal traffic operation
-- ✅ Emergency request on Road A
-- ✅ Emergency request on Road B
-- ✅ Simultaneous emergency requests
-- ✅ Reset during operation
-
----
-
-## 📈 Simulation Results
-
-### Functional Simulation Waveform
-
-![Simulation Waveform](images/improved_op_waveform.png)
-
-The waveform verifies:
-
-- Correct FSM transitions
-- Proper emergency handling
-- Safe traffic sequencing
-- Successful reset operation
-
----
-
-## 🔧 RTL Schematic
-
-![RTL Schematic](images/rtl_design.png)
-
-The RTL schematic confirms the expected architecture consisting of:
-
-- State Registers
-- Counter Logic
-- Next State Logic
-- Output Decoder
-
----
-
-## ⚙️ Synthesized Design
-
-![Synthesized Design](images/synthesized_design.png)
-
-The synthesized netlist confirms successful hardware mapping of the RTL description into FPGA resources.
-
----
-
-## 📊 Resource Utilization
-
-![Resource Utilization](images/resource_report.png)
-
-| Resource | Used | Available | Utilization |
-|----------|------|-----------|-------------|
-| LUT | 20 | 20800 | 0.10% |
-| Flip-Flops | 8 | 41600 | 0.02% |
-| I/O | 10 | 106 | 9.43% |
-
-The results demonstrate an efficient and lightweight FSM implementation.
-
----
-
-## 🔋 Power Analysis
-
-![Power Analysis](images/power_report.png)
-
-| Parameter | Value |
-|-----------|-------|
-| Total On-Chip Power | 1.425 W |
-| Dynamic Power | 1.352 W |
-| Static Power | 0.073 W |
-| Junction Temperature | 32.1 °C |
-
-Most of the dynamic power is attributed to I/O activity while the logic power consumption remains minimal.
-
----
-
-## 🛠️ Tools Used
-
-| Category | Tool |
-|----------|------|
-| HDL | Verilog HDL |
-| EDA Tool | AMD Vivado 2025.2 |
-| Verification | Vivado Simulator |
-| Synthesis | Vivado Synthesis |
-
----
-
-## 📚 References
-
-1. AMD Xilinx Vivado Design Suite User Guide.
-2. Samir Palnitkar, *Verilog HDL: A Guide to Digital Design and Synthesis*.
-3. M. Morris Mano, *Digital Design*.
-4. John F. Wakerly, *Digital Design: Principles and Practices*.
-
----
-
-## 🚀 Future Improvements
-
-- Adaptive traffic timing
-- Traffic density sensing
-- Pedestrian crossing support
-- FPGA hardware implementation
-- Sensor integration for real-time deployment
-
----
-
-## 👨‍💻 Author
-
-**Shivam Chaurasiya**  
-B.Tech Electronics and Communication Engineering  
-Interest Areas: VLSI Design, RTL Design, Digital Design, Semiconductor Technology
-
----
-
-## ⭐ If you found this project useful, consider giving it a star.
+[Shivam Chaurasiya](https://github.com/shivam-du) · [MIT license](LICENSE)
